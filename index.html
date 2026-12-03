@@ -1,0 +1,152 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Serra domotica</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:480px;min-height:100vh;padding:18px 16px 90px;font-family:system-ui,sans-serif;color:#eaf6ff;
+background:radial-gradient(circle at 0 0,#2b1766 0,transparent 55%),radial-gradient(circle at 100% 30%,#05485a 0,transparent 50%),#070a16;background-attachment:fixed}
+h1{margin:0;font-size:26px;background:linear-gradient(90deg,#3df5c4,#4cc9ff,#b57bff);-webkit-background-clip:text;color:transparent}
+h2{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#8fa8d6;margin:22px 0 10px}
+[hidden]{display:none!important}
+.card{background:#ffffff0d;border:1px solid #ffffff1f;border-radius:20px;padding:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.val{font:700 32px ui-monospace,monospace;color:#3df5c4;text-shadow:0 0 14px #3df5c477;margin:6px 0}
+small{color:#8fa8d6}
+input,select,button{font:inherit;width:100%;padding:14px;border-radius:14px;margin-top:10px;color:#fff;border:1px solid #ffffff2b;background:#0d1226}
+button{cursor:pointer;font-weight:600}
+.pri{background:linear-gradient(90deg,#12c99b,#3a86ff,#8b5cf6);border:0}
+button:disabled{opacity:.45}
+.sw{display:flex;justify-content:space-between;align-items:center;text-align:left}
+.sw i{width:50px;height:28px;border-radius:20px;background:#2a3252;position:relative;flex:none}
+.sw i:after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+.sw.on{border-color:#3df5c4;box-shadow:0 0 18px #3df5c444}.sw.on i{background:#12c99b}.sw.on i:after{left:25px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top button{width:auto;margin:0;padding:9px 14px}
+.pill{display:inline-block;padding:6px 12px;border-radius:20px;background:#ffffff12;font-size:13px;margin-top:12px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:10px;background:#070a16ee}
+nav button{margin:0}nav button.on{border-color:#4cc9ff;color:#4cc9ff}
+.row{border-bottom:1px solid #ffffff17;padding:10px 0;font-size:14px}
+#msg{color:#ffb86b;min-height:20px;margin-top:10px}
+.tipo.on{border-color:#3df5c4;box-shadow:0 0 18px #3df5c455;background:#12c99b22}
+</style></head><body>
+
+<section id="auth">
+<h1>⚡ SERRA//TECH</h1><small>La tua serra, a portata di tocco</small>
+<div class="card" style="margin-top:24px">
+<h2 id="atit" style="margin-top:0"></h2>
+<input id="us" placeholder="Nome utente" autocapitalize="none" maxlength="20">
+<input id="pw" type="password" placeholder="Password (almeno 6 caratteri)">
+<div id="tipi"><small>Scegli il tipo di account</small><div class="grid">
+<button type="button" class="tipo" data-r="utente">👤 Utente<br><small>Sensori e comandi</small></button>
+<button type="button" class="tipo" data-r="prog">💻 Programmatore<br><small>Accesso completo</small></button></div></div>
+<input id="role" type="hidden" value="utente">
+<div id="boss"><input id="bu" placeholder="Programmatore che autorizza" autocapitalize="none"><input id="bp" type="password" placeholder="Password del programmatore"></div>
+<button class="pri" id="go"></button><button id="swap"></button><div id="msg"></div>
+</div></section>
+
+<section id="app" hidden>
+<div class="top"><div><h1>SERRA//TECH</h1><small id="who"></small></div><button id="out">Esci</button></div>
+<div class="pill" id="st">Connessione…</div>
+
+<div data-tab="home">
+<h2>Sensori live</h2><div class="grid">
+<div class="card">🌡️ Temperatura<div class="val" id="v0">--</div><small>°C</small></div>
+<div class="card">💧 Acqua<div class="val" id="v2">--</div><small id="v4"></small></div>
+<div class="card">🌱 Terreno<div class="val" id="v7">--</div><small id="v5"></small></div>
+<div class="card">☀️ Luce<div class="val" id="v3">--</div><small id="v6"></small></div></div>
+<h2>Controlli</h2>
+<button class="sw" data-p="v11"><span>🤖 Modo automatico</span><i></i></button>
+<button class="sw" data-p="v8"><span>🚿 Pompa</span><i></i></button>
+<button class="sw" data-p="v9"><span>🌀 Ventola</span><i></i></button>
+<button class="sw" data-p="v10"><span>💡 Luce LED</span><i></i></button>
+</div>
+
+<div data-tab="log" hidden><h2>Registro accessi e comandi</h2><div class="card" id="log"></div><button id="clr">Svuota registro</button></div>
+
+<div data-tab="dev" hidden>
+<h2>Collegamento Blynk</h2><div class="card"><input id="tk" type="password" placeholder="Auth Token Blynk"><button class="pri" id="save">Salva token</button></div>
+<h2>Profili</h2><div class="card" id="users"></div>
+<h2>Dati grezzi</h2><pre class="card" id="raw" style="white-space:pre-wrap"></pre></div>
+
+<nav id="nav" hidden><button data-go="home" class="on">Serra</button><button data-go="log">Accessi</button><button data-go="dev">Sviluppo</button></nav>
+</section>
+
+<script>
+const $=i=>document.getElementById(i),$$=s=>[...document.querySelectorAll(s)],API='https://blynk.cloud/external/api/';
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let users=get('users',[]),logs=get('logs',[]),token=get('token','')||(()=>{try{return localStorage.getItem('tk')||''}catch(e){return''}})();
+let me=null,reg=!users.length,dati={},online=false,errori=0,blocco=0;
+const serveOk=()=>users.some(u=>u.r=='prog');
+const nomeRuolo=r=>r=='prog'?'Programmatore':'Utente';
+function registra(evento,chi=me?.n||'?'){logs.unshift({t:Date.now(),chi,evento});logs=logs.slice(0,300);set('logs',logs)}
+async function hash(p,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);
+ const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:100000},k,256);
+ return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const trova=n=>users.find(u=>u.n.toLowerCase()==n.toLowerCase());
+async function verifica(n,p){const u=trova(n);return u&&await hash(p,u.s)==u.h?u:null}
+
+function schermata(){
+ const primo=!users.length;if(primo){reg=true}
+ $('atit').textContent=reg?(primo?'Crea il primo profilo':'Nuovo profilo'):'Accedi';
+ $('go').textContent=reg?'Crea profilo':'Entra';
+ $('swap').textContent=reg?'Ho già un profilo':'Crea un profilo';$('swap').hidden=primo;
+ $('tipi').hidden=!reg;$('boss').hidden=!reg||!serveOk()||$('role').value!='prog';
+ $$('.tipo').forEach(b=>b.classList.toggle('on',b.dataset.r==$('role').value));
+}
+$$('.tipo').forEach(b=>b.onclick=()=>{$('role').value=b.dataset.r;schermata()});
+$('swap').onclick=()=>{reg=!reg;$('role').value='utente';$('msg').textContent='';schermata()};
+$('go').onclick=async()=>{
+ const n=$('us').value.trim(),p=$('pw').value,m=t=>$('msg').textContent=t;
+ if(Date.now()<blocco)return m('Troppi tentativi: attendi 30 secondi');
+ $('go').disabled=true;
+ try{
+  if(reg){
+   if(!/^[\w.-]{3,20}$/.test(n))return m('Nome: 3-20 lettere o numeri, senza spazi');
+   if(p.length<6)return m('Password troppo corta');
+   if(trova(n))return m('Nome già usato');
+   const r=$('role').value;
+   if(serveOk()&&r=='prog'){const b=await verifica($('bu').value.trim(),$('bp').value);
+    if(!b||b.r!='prog'){fallito(n);return m('Autorizzazione non valida')}}
+   const s=[...crypto.getRandomValues(new Uint8Array(16))].join('.');
+   const u={n,r,s,h:await hash(p,s)};users.push(u);set('users',users);registra('Profilo creato ('+nomeRuolo(r)+')',n);entra(u)
+  }else{const u=await verifica(n,p);if(!u){fallito(n);return m('Nome o password errati')}entra(u)}
+ }finally{$('go').disabled=false}
+};
+function fallito(n){registra('Accesso fallito',n.slice(0,20)||'?');if(++errori>=5){errori=0;blocco=Date.now()+30000}}
+function entra(u){me=u;errori=0;registra('Accesso');for(const i of ['us','pw','bu','bp'])$(i).value='';$('msg').textContent='';
+ $('auth').hidden=true;$('app').hidden=false;$('who').textContent=u.n+' · '+nomeRuolo(u.r);$('nav').hidden=u.r!='prog';vai('home');aggiorna()}
+$('out').onclick=()=>{registra('Uscita');me=null;reg=false;$('app').hidden=true;$('auth').hidden=false;
+ for(const i of ['log','users','raw'])$(i).textContent='';$('tk').value='';schermata()};
+
+function riga(box,testo,sotto){const d=document.createElement('div');d.className='row';d.textContent=testo;const s=document.createElement('small');s.textContent=sotto;d.append(document.createElement('br'),s);box.append(d);return d}
+function vai(t){if(t!='home'&&me.r!='prog')return;
+ $$('[data-tab]').forEach(e=>e.hidden=e.dataset.tab!=t);$$('[data-go]').forEach(b=>b.className=b.dataset.go==t?'on':'');
+ if(t=='log'){$('log').textContent=logs.length?'':'Nessun evento';logs.forEach(l=>riga($('log'),l.chi+' — '+l.evento,new Date(l.t).toLocaleString('it-IT')))}
+ if(t=='dev'){$('tk').value=token;elenco()}}
+function elenco(){$('users').textContent='';users.forEach(u=>{const d=riga($('users'),u.n,nomeRuolo(u.r));if(u.n==me.n)return;
+ const b=document.createElement('button');b.textContent='Elimina';let sicuro=false;
+ b.onclick=()=>{if(!sicuro){sicuro=true;b.textContent='Tocca ancora per confermare';return}users=users.filter(x=>x!==u);set('users',users);registra('Eliminato profilo '+u.n);elenco()};d.append(b)})}
+$$('[data-go]').forEach(b=>b.onclick=()=>vai(b.dataset.go));
+$('clr').onclick=()=>{if(me.r!='prog')return;logs=[];registra('Registro svuotato');vai('log')};
+$('save').onclick=()=>{token=$('tk').value.trim();set('token',token);registra('Token aggiornato');vai('home');aggiorna()};
+
+async function call(path,q=''){const r=await fetch(API+path+'?token='+encodeURIComponent(token)+q,{cache:'no-store'});if(!r.ok)throw Error(r.status);return r.text()}
+function mostra(){
+ for(const k of ['v0','v2','v3','v7'])$(k).textContent=dati[k]==null?'--':k=='v0'?Number(dati[k]).toFixed(1):dati[k];
+ for(const k of ['v4','v5','v6'])$(k).textContent=dati[k]??'';
+ $$('[data-p]').forEach(b=>{b.classList.toggle('on',Number(dati[b.dataset.p])==1);b.disabled=!online});
+ $('raw').textContent=me?.r=='prog'?JSON.stringify(dati,null,1):''}
+async function aggiorna(){
+ if(!me)return;
+ if(!token){online=false;$('st').textContent=me.r=='prog'?'⚙️ Inserisci il token in Sviluppo':'⚙️ App non configurata: chiedi a un programmatore';return mostra()}
+ try{const [d,h]=await Promise.all([call('getAll'),call('isHardwareConnected')]);
+  dati={};for(const [k,v] of Object.entries(JSON.parse(d)))dati[k.toLowerCase()]=v;
+  online=h.trim()=='true';$('st').textContent=online?'🟢 Serra online':'🔴 Serra offline'}
+ catch(e){online=false;$('st').textContent='⚠️ Errore di collegamento'}
+ mostra()}
+$$('[data-p]').forEach(b=>b.onclick=async()=>{const p=b.dataset.p,v=Number(dati[p])==1?0:1,nome=b.textContent.trim()+(v?': acceso':': spento');b.disabled=true;
+ try{await call('update','&'+p+'='+v);registra(nome);$('st').textContent='Comando inviato…';setTimeout(aggiorna,1500)}
+ catch(e){$('st').textContent='⚠️ Comando non inviato';b.disabled=false}});
+schermata();setInterval(()=>{if(!document.hidden)aggiorna()},5000);
+</script></body></html>
